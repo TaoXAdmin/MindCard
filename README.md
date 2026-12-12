@@ -27,6 +27,12 @@ Pour la dame de carreau, « Personnellement, tu as choisi une carte. Tu as encor
 
 Une seule ouverture, un seul verbe et une seule fin, dans cet ordre. Éviter de rajouter « au hasard » ou « ensuite » en cours de phrase. En cas de doute, arrêter puis relancer. Les anciens codes ont été remplacés. Les pages anglaise et espagnole proposent leurs propres phrases dans le sélecteur.
 
+### Transcription et répétition
+
+- Le texte s’affiche directement pendant l’écoute. Les indices en pointillé restent provisoires. Un trait continu signale les indices confirmés. Faire défiler pour relire. **Effacer** coupe l’écoute et retire le texte.
+- Activer **Répétition** avant d’écouter pour conserver la phrase et la réponse à l’écran sans redirection. Désactiver cette option pour le spectacle.
+- Activer **Voix locale** pour éviter la reconnaissance native et ses éventuels sons. La transcription arrive après une pause. Ce choix est mémorisé par le navigateur pour les trois tours. Tester au préalable sur le téléphone utilisé. Le site ne contrôle pas les alertes d’iOS.
+
 ### Micro et compatibilité
 
 - [Français](./index.html) · [English](./en.html) · [Español](./sp.html) · [Italiano](./it.html) · [Deutsch](./de.html). Utiliser HTTPS ou localhost. Autoriser le micro, garder la page visible et vérifier le résultat en répétition.

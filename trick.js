@@ -61,14 +61,14 @@ function matchCue(options, words, start, limit) {
       for (const alias of option.split('|')) {
         const parts = clean(alias).split(' ');
         if (parts.every((word, j) => words[i + j] === word)) {
-          return {index, next:i + parts.length};
+          return {index, start:i, next:i + parts.length};
         }
       }
     }
   }
 }
 
-function decodeSpeech(text) {
+function decodeSpeech(text, hit = () => {}) {
   const words = text.split(' ');
   let group, cursor = 0;
   // A new opening cancels a stale or incomplete recap.
@@ -79,10 +79,13 @@ function decodeSpeech(text) {
     cursor = next.next;
   }
   if (!group) return;
+  hit(group.start, group.next);
   const action = matchCue(verbs, words, cursor, 8);
   if (!action) return;
+  hit(action.start, action.next);
   const suit = matchCue(cues, words, action.next, 16);
   if (!suit) return;
+  hit(suit.start, suit.next);
   const rank = group.index ? 1 + (group.index - 1) * 3 + action.index : 0;
   return images(names[rank][suit.index]);
 }
