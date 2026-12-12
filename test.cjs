@@ -1,0 +1,73 @@
+const vm=require('vm'),fs=require('fs'),assert=require('node:assert/strict');
+let total=0;
+for(const repo of ['MindCard']){
+ for(const p of ['index','en','sp']){
+  const nodes={},urls=[];
+  const el=id=>nodes[id]??={setAttribute(){},options:[],add(opt){this.options.push(opt);this.value??=opt.value},append(){}};
+  const ctx=vm.createContext({window:{addEventListener(){},SpeechRecognition:class {
+   start(){ctx.engine=this;this.onstart()}
+   abort(){this.onend()}
+  }},location:{assign(url){urls.push(url)}},Option:class{constructor(text,value){Object.assign(this,{text,value})}},
+  document:{title:repo,addEventListener(){},getElementById:el,createElement:el,querySelector:s=>el(s==='details p'?'p':s)},clearTimeout,setTimeout});
+  const run=s=>vm.runInContext(s,ctx);
+  const read=f=>fs.readFileSync(__dirname+'/'+f,'utf8');
+  for(const [,file,code] of read(p+'.html').matchAll(/<script(?: src="([^"]+)")?>(.*?)<\/script>/g))run(file?read(file):code);
+  const results=run('('+function(){
+    let count=0,errors=[];
+    function check(input,expected){
+      const actual=decodeSpeech(clean(input));
+      if(actual!==expected)errors.push([input,expected,actual]);
+      count++;
+    }
+      const sel=document.querySelector('select');
+      for(const opt of sel.options){
+        sel.value=opt.value;sel.onchange();
+        check(document.querySelector('details p').textContent,images(opt.text));
+      }
+      check('ça dans le jeu une carte truc');
+      check('au final tu as choisi');
+      check('au départ tu as retenu cette malchance');
+    return {count,errors};
+  }.toString()+')()');
+  console.log(repo,p,results.count,results.errors.length,results.errors.slice(0,2));total+=results.count;
+  if(results.errors.length)process.exitCode=1;
+  el('listen').onclick();ctx.engine.onerror({error:'not-allowed'});assert.equal(run('session'),null);
+  if(p==='index'&&repo==='MindCard'){
+    el('listen').onclick();
+    const emit=(...strings)=>ctx.engine.onresult({results:strings.map(str=>Object.assign([{transcript:str.slice(1)}],{isFinal:str.startsWith('+')}))});
+    emit('-Au départ tu as choisi par chance');
+    emit('+Au final','-tu as imaginé par chance');
+    assert.equal(urls.length,0);
+    emit('+Au final','+tu as choisi une carte par intuition');
+    emit('+Au final','+tu as choisi une carte par intuition');
+    assert.equal(urls.length,1);assert.equal(new URL(urls[0]).searchParams.get('q'),'Neuf de Cœur');
+  }
+ }
+}
+console.log(total);
+
+// Exercise the audio worklet with synthetic microphone blocks.
+for (const sampleRate of [44100, 48000]) {
+  let capture;
+  const clips = [];
+  vm.runInNewContext(fs.readFileSync(__dirname + '/capture.js', 'utf8'), {
+    sampleRate,
+    AudioWorkletProcessor: class { port = {postMessage: x => clips.push(x)} },
+    registerProcessor: (name, Processor) => { capture = new Processor(); }
+  });
+  function play(seconds, level) {
+    for (let i = 0; i < sampleRate * seconds; i += 128) {
+      capture.process([[new Float32Array(128).fill(level)]]);
+    }
+  }
+  capture.port.onmessage();
+  play(4, 0);
+  assert.equal(clips.length, 0);
+  play(1, 0.04);
+  play(2, 0);
+  assert.equal(clips.length, 1);
+  capture.port.onmessage();
+  play(17, 0.06);
+  assert.equal(clips.length, 2);
+  assert.ok(Math.abs(clips[1].length / sampleRate - 15) < 0.01);
+}
