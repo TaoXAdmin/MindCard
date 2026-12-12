@@ -1,17 +1,17 @@
 const vm=require('vm'),fs=require('fs'),assert=require('node:assert/strict');
 let total=0;
 for(const repo of ['MindCard']){
- for(const p of ['index','en','sp']){
+ for(const p of ['index','en','sp','it','de']){
   const nodes={},urls=[];
-  const el=id=>nodes[id]??={setAttribute(){},options:[],add(opt){this.options.push(opt);this.value??=opt.value},append(){}};
+  const el=id=>nodes[id]??={setAttribute(){},setCustomValidity(){},prepend(){},options:[],add(opt){this.options.push(opt);this.value??=opt.value},append(){}};
   const ctx=vm.createContext({window:{addEventListener(){},SpeechRecognition:class {
    start(){ctx.engine=this;this.onstart()}
    abort(){this.onend()}
   }},location:{assign(url){urls.push(url)}},Option:class{constructor(text,value){Object.assign(this,{text,value})}},
-  document:{title:repo,addEventListener(){},getElementById:el,createElement:el,querySelector:s=>el(s==='details p'?'p':s)},clearTimeout,setTimeout});
+  document:{body:{},querySelectorAll:()=>[],title:repo,addEventListener(){},getElementById:el,createElement:el,querySelector:s=>el(s==='details p'?'p':s)},clearTimeout,setTimeout});
   const run=s=>vm.runInContext(s,ctx);
   const read=f=>fs.readFileSync(__dirname+'/'+f,'utf8');
-  for(const [,file,code] of read(p+'.html').matchAll(/<script(?: src="([^"]+)")?>(.*?)<\/script>/g))run(file?read(file):code);
+  for(const [,file,code] of read(p+'.html').matchAll(/<script(?: src="([^"]+)")?>(.*?)<\/script>/g))run(file?read(file.split("?")[0]):code);
   const results=run('('+function(){
     let count=0,errors=[];
     function check(input,expected){
@@ -27,11 +27,22 @@ for(const repo of ['MindCard']){
       check('ça dans le jeu une carte truc');
       check('au final tu as choisi');
       check('au départ tu as retenu cette malchance');
+      if(language==='de')check('Am Ende hast du dir eine Karte ausgesucht. Bist du deiner Intuition gefolgt?', images('Herz-Neun'));
+      if(language==='it')check('All’inizio hai ricordato una carta. Vediamo se hai fortuna.', images('Quattro di Fiori'));
     return {count,errors};
   }.toString()+')()');
   console.log(repo,p,results.count,results.errors.length,results.errors.slice(0,2));total+=results.count;
   if(results.errors.length)process.exitCode=1;
-  el('listen').onclick();ctx.engine.onerror({error:'not-allowed'});assert.equal(run('session'),null);
+  run("render('processing',ui[5])");
+  assert.equal(ctx.document.body.className,'processing');
+  run('endListening()');
+  assert.equal(ctx.document.body.className,'idle');
+  el('listen').onclick();
+  assert.equal(ctx.document.body.className,'active listening');
+  assert.equal(ctx.engine.lang, {index:'fr-FR',en:'en-US',sp:'es-ES',it:'it-IT',de:'de-DE'}[p]);
+  ctx.engine.onerror({error:'not-allowed'});
+  assert.equal(ctx.document.body.className,'error');
+  assert.equal(run('session'),null);
   if(p==='index'&&repo==='MindCard'){
     el('listen').onclick();
     const emit=(...strings)=>ctx.engine.onresult({results:strings.map(str=>Object.assign([{transcript:str.slice(1)}],{isFinal:str.startsWith('+')}))});

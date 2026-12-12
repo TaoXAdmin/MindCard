@@ -1,5 +1,21 @@
 // The same vocabulary drives both rehearsal and recognition.
 const [ranks, suits, groups, actions, endings, template, label] = {
+  it: [
+    'Asso Due Tre Quattro Cinque Sei Sette Otto Nove Dieci Fante Donna Re',
+    'Cuori Quadri Picche Fiori',
+    ['A caso', 'All’inizio', 'Poi', 'Alla fine', 'Personalmente'],
+    ['immaginato', 'scelto', 'ricordato'],
+    ['Hai seguito il tuo istinto?', 'Hai ancora in mente la sua immagine?', 'Concentrati sulla carta.', 'Vediamo se hai fortuna.'],
+    'hai $ una carta.', 'Allenamento'
+  ],
+  de: [
+    'Ass Zwei Drei Vier Fünf Sechs Sieben Acht Neun Zehn Bube Dame König',
+    'Herz Karo Pik Kreuz',
+    ['Zufällig', 'Am Anfang', 'Dann', 'Am Ende', 'Persönlich'],
+    ['vorgestellt', 'ausgesucht', 'gemerkt'],
+    ['Bist du deiner Intuition gefolgt?', 'Siehst du das Bild noch vor dir?', 'Konzentrier dich darauf.', 'Mal sehen, ob du Glück hast.'],
+    'hast du dir eine Karte $.', 'Üben'
+  ],
   fr: [
     'As Deux Trois Quatre Cinq Six Sept Huit Neuf Dix Valet Dame Roi',
     'Cœur Carreau Pique Trèfle',
@@ -26,6 +42,8 @@ const [ranks, suits, groups, actions, endings, template, label] = {
   ]
 }[language];
 const cues = {
+  it: ['istinto|intuizione', 'immagine', 'concentrati|concentrazione', 'fortuna'],
+  de: ['intuition', 'bild', 'konzentrier|konzentriere|konzentration', 'gluck'],
   fr: ['intuition', 'image', 'concentre|concentrer|concentrez|concentration', 'chance'],
   en: ['intuition', 'image', 'focus', 'luck'],
   es: ['intuicion', 'imagen', 'concentrate|concentracion', 'suerte']
@@ -34,7 +52,8 @@ const verbs = language === 'fr'
   ? ['imagine|imaginer|imaginee|imaginez', 'choisi|choisie|choisis|choisit|choisir', 'retenu|retenue']
   : actions;
 const names = ranks.split(' ').map(rank => suits.split(' ').map(suit =>
-  rank + (language === 'en' ? ' of ' : ' de ') + suit));
+  language === 'de' ? suit + '-' + rank :
+  rank + ({en:' of ', it:' di '}[language] || ' de ') + suit));
 
 function matchCue(options, words, start, limit) {
   for (let i = start; i < Math.min(words.length, start + limit); i++) {
@@ -80,10 +99,10 @@ function practice() {
     const rank = Math.floor(select.value / 4);
     const group = groups[Math.ceil(rank / 3)];
     const action = actions[rank ? (rank - 1) % 3 : 1];
-    phrase.textContent = group + ', ' + template.replace('$', action) + ' ' + endings[select.value % 4];
+    phrase.textContent = group + (language === 'de' ? ' ' : ', ') + template.replace('$', action) + ' ' + endings[select.value % 4];
   };
   select.onchange();
   panel.append(summary, select, phrase);
-  document.querySelector('main').append(panel);
+  document.getElementById('tools').prepend(panel);
 }
 practice();
